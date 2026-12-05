@@ -19,9 +19,7 @@ export default function App() {
   // Refresh alerts after acknowledgement
   const handleAlertsChanged = useCallback(async () => {
     try {
-      const r = await getAlerts()
-      // The dashboard hook doesn't expose setAlerts directly,
-      // so we trigger a full refresh
+      await getAlerts()
       dashboard.refresh()
     } catch {}
   }, [dashboard.refresh])
@@ -46,6 +44,10 @@ export default function App() {
               chartData={dashboard.chartData}
               wsStatus={dashboard.wsStatus}
               isSimulation={dashboard.dashboard?.hardwareMode === 'simulation'}
+              wroomData={dashboard.wroomData}
+              wroomReceivedAt={dashboard.wroomReceivedAt}
+              wroomFreshness={dashboard.wroomFreshness}
+              executeMotorCommand={dashboard.executeMotorCommand}
             />
           }
         />

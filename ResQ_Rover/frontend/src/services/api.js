@@ -46,6 +46,9 @@ export const getHealth = () => request('GET', '/api/health')
 // Dashboard
 export const getDashboard = () => request('GET', '/api/dashboard')
 
+// Diagnostics
+export const getDiagnostics = () => request('GET', '/api/diagnostics')
+
 // Devices
 export const getDevices = () => request('GET', '/api/devices')
 
@@ -64,6 +67,15 @@ export const getTelemetryHistory = (params = {}) => {
 }
 
 export const postTelemetry = (payload) => request('POST', '/api/telemetry', payload)
+
+// Motor control
+export const sendMotorCommand = (cmd) =>
+  request('POST', `/api/motor?cmd=${encodeURIComponent(cmd)}`)
+
+// Camera
+export const getCameraStatus = () => request('GET', '/api/camera/status')
+export const captureSnapshot = () => request('POST', '/api/camera/capture')
+export const getSavedSnapshots = () => request('GET', '/api/camera/snapshots')
 
 // Alerts
 export const getAlerts = (status) =>

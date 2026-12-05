@@ -1,6 +1,7 @@
 """Dashboard snapshot endpoint."""
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
@@ -24,12 +25,39 @@ async def get_dashboard(db: Session = Depends(get_db)):
     active_mission = get_active_mission(db)
     recent_missions = list_missions(db)[:5]
 
+    telemetry_data = []
+    for r in latest_telemetry:
+        status_data = {}
+        if r.sensor_status_json:
+            try:
+                status_data = json.loads(r.sensor_status_json)
+            except Exception:
+                pass
+
+        telemetry_data.append({
+            "id": r.id,
+            "deviceId": r.device_id,
+            "receivedAt": r.received_at.isoformat(),
+            "temperatureC": r.temperature_c,
+            "mq2Raw": r.mq2_raw,
+            "gasVoltage": status_data.get("gasVoltage"),
+            "distanceCm": r.distance_cm,
+            "motionDetected": r.motion_detected,
+            "batteryPercent": r.battery_percent,
+            "rssiDbm": r.rssi_dbm,
+            "sourceMode": r.source_mode,
+            "motorsRunning": status_data.get("motorsRunning"),
+            "mode": status_data.get("mode"),
+            "wifiConnected": status_data.get("wifiConnected"),
+            "sensorReadings": status_data.get("sensorReadings", r.sequence),
+        })
+
     return {
         "data": {
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "hardwareMode": settings.HARDWARE_MODE,
-            "cameraStreamUrl": settings.CAMERA_STREAM_URL or None,
-            "cameraStatus": "unavailable" if not settings.CAMERA_STREAM_URL else "configured",
+            "cameraStreamUrl": settings.CAMERA_STREAM_URL or "/api/camera/stream",
+            "cameraStatus": "configured",
             "devices": [
                 {
                     "id": d.id,
@@ -40,21 +68,7 @@ async def get_dashboard(db: Session = Depends(get_db)):
                 }
                 for d in devices
             ],
-            "latestTelemetry": [
-                {
-                    "id": r.id,
-                    "deviceId": r.device_id,
-                    "receivedAt": r.received_at.isoformat(),
-                    "temperatureC": r.temperature_c,
-                    "mq2Raw": r.mq2_raw,
-                    "distanceCm": r.distance_cm,
-                    "motionDetected": r.motion_detected,
-                    "batteryPercent": r.battery_percent,
-                    "rssiDbm": r.rssi_dbm,
-                    "sourceMode": r.source_mode,
-                }
-                for r in latest_telemetry
-            ],
+            "latestTelemetry": telemetry_data,
             "activeAlerts": len(active_alerts),
             "activeMission": {
                 "id": active_mission.id,

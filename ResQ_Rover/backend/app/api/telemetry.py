@@ -1,6 +1,7 @@
-"""Telemetry ingestion and query endpoints."""
+"""Telemetry ingestion, query and WROOM status endpoints."""
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Optional
 
@@ -14,6 +15,14 @@ from app.schemas.telemetry import TelemetryIngest, TelemetryIngestResponse, Tele
 from app.services import alert_service, device_service, telemetry_service, mission_service
 
 router = APIRouter()
+
+# Injected at startup via configure_wroom_state()
+_wroom_state = None
+
+
+def configure_wroom_state(state) -> None:
+    global _wroom_state
+    _wroom_state = state
 
 
 @router.post("/telemetry", response_model=TelemetryIngestResponse, status_code=201)
@@ -67,7 +76,6 @@ async def ingest_telemetry(payload: TelemetryIngest, db: Session = Depends(get_d
             "createdAt": alert.created_at.isoformat(),
         })
 
-    from datetime import timezone
     return TelemetryIngestResponse(
         accepted=True,
         recordId=record.id,
@@ -107,6 +115,13 @@ async def get_history(
 
 
 def _row_to_dict(r) -> dict:
+    status_data = {}
+    if r.sensor_status_json:
+        try:
+            status_data = json.loads(r.sensor_status_json)
+        except Exception:
+            pass
+
     return {
         "id": r.id,
         "deviceId": r.device_id,
@@ -124,4 +139,38 @@ def _row_to_dict(r) -> dict:
         "rssiDbm": r.rssi_dbm,
         "sourceMode": r.source_mode,
         "isDuplicate": r.is_duplicate,
+        "motorsRunning": status_data.get("motorsRunning"),
+        "mode": status_data.get("mode"),
+        "wifiConnected": status_data.get("wifiConnected"),
+        "gasVoltage": status_data.get("gasVoltage"),
+        "sensorReadings": status_data.get("sensorReadings", r.sequence),
     }
+
+
+@router.get("/telemetry/status")
+async def wroom_status():
+    """
+    Diagnostic endpoint for WROOM UDP telemetry.
+    Reports whether packets are being received, packet rate and freshness.
+    """
+    if _wroom_state is None:
+        return JSONResponse({"data": {"enabled": False}})
+    status = _wroom_state.get_status()
+    latest = _wroom_state.get_latest()
+    return JSONResponse({
+        "data": {
+            "enabled":                 True,
+            "status":                  status["status"],
+            "freshness":               status["freshness"],
+            "has_data":                status["has_data"],
+            "last_received_at":        status["last_received_at"],
+            "last_packet_age_seconds": status["last_packet_age_seconds"],
+            "packet_rate":             status.get("packet_rate", 0.0),
+            "packets_received":        status["packets_received"],
+            "invalid_packets":         status["invalid_packets"],
+            "last_sender":             status["last_sender"],
+            "mode":                    status.get("mode", "STOP"),
+            "motors_running":          status.get("motors_running", False),
+            "latest":                  latest,
+        }
+    })

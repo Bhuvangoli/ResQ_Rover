@@ -21,10 +21,14 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite+pysqlite:///:memory:"
     TELEMETRY_STALE_AFTER_MS: int = 15000
     CAMERA_STREAM_URL: str = ""
+    CAMERA_UDP_PORT: int = 4210        # UDP port the ESP32-CAM broadcasts to
+    CAMERA_UDP_ENABLED: bool = True    # set False to disable the camera UDP receiver
+    WROOM_UDP_PORT: int = 4211         # UDP port the ESP32-WROOM broadcasts telemetry to
+    WROOM_UDP_ENABLED: bool = True     # set False to disable the WROOM telemetry receiver
     DEVICE_API_KEY: str = ""
     STORAGE_ROOT: str = "../storage"
     LOG_LEVEL: str = "INFO"
-    HARDWARE_MODE: str = "simulation"  # "simulation" | "real"
+    HARDWARE_MODE: str = "real"  # "real" (default) | "simulation"
 
     @property
     def cors_origins_list(self) -> List[str]:

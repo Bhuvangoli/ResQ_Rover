@@ -112,10 +112,9 @@ export default function Settings({ wsStatus }) {
             Requires MJPEG or compatible stream. Configure <code>CAMERA_STREAM_URL</code> in backend .env for persistence.
           </p>
         </div>
-        <div className="card border-yellow-700/40 bg-yellow-950/10 py-2">
-          <p className="text-xs text-yellow-300">
-            Camera transport is pending — the current firmware does not expose a stream endpoint.
-            See Camera page for details.
+        <div className="card border-green-700/40 bg-green-950/10 py-2">
+          <p className="text-xs text-green-300">
+            Active camera pipeline: ESP32-CAM transmits UDP packets on port 4210 → FastAPI Frame Reassembler → MJPEG <code>/api/camera/stream</code> → Browser Canvas.
           </p>
         </div>
       </div>

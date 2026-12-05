@@ -246,3 +246,65 @@ def test_mission_export_csv(client):
     r = client.get(f"/api/missions/{mid}/export?format=csv")
     assert r.status_code == 200
     assert "text/csv" in r.headers.get("content-type", "")
+
+
+# ---------------------------------------------------------------------------
+# Diagnostics & Motor & Camera Tests
+# ---------------------------------------------------------------------------
+def test_diagnostics_endpoint(client):
+    r = client.get("/api/diagnostics")
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert data["backendApi"] == "Connected"
+    assert "wroom" in data
+    assert "camera" in data
+    assert "status" in data["wroom"]
+    assert "packetRate" in data["wroom"]
+    assert "frameRate" in data["camera"]
+
+
+def test_motor_control_endpoint(client):
+    r_stop = client.post("/api/motor?cmd=STOP")
+    assert r_stop.status_code == 200
+    assert r_stop.json()["mode"] == "STOP"
+    assert r_stop.json()["motorsRunning"] is False
+
+    r_auto = client.get("/api/motor?cmd=AUTO")
+    assert r_auto.status_code == 200
+    assert r_auto.json()["mode"] == "AUTO"
+    assert r_auto.json()["motorsRunning"] is True
+
+    r_bad = client.post("/api/motor?cmd=FORWARD")
+    assert r_bad.status_code == 400
+
+
+def test_telemetry_status_endpoint(client):
+    r = client.get("/api/telemetry/status")
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert data["enabled"] is True
+    assert "freshness" in data
+    assert "packets_received" in data
+
+
+def test_camera_status_endpoint(client):
+    r = client.get("/api/camera/status")
+    assert r.status_code == 200
+    data = r.json()["data"]
+    assert "receiver" in data
+    assert "frames" in data
+
+
+def test_camera_snapshots_list_endpoint(client):
+    r = client.get("/api/camera/snapshots")
+    assert r.status_code == 200
+    data = r.json()
+    assert "data" in data
+    assert isinstance(data["data"], list)
+
+
+def test_camera_snapshot_file_not_found(client):
+    r = client.get("/api/camera/snapshots/nonexistent_snap.jpg")
+    assert r.status_code == 404
+
+
